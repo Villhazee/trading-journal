@@ -1,0 +1,543 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #c8f55a;
+    --accent2: #5af5c8;
+    --red: #f55a5a;
+    --text: #f0f0f0;
+    --muted: #6b7080;
+    --muted2: #9aa0b0;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; }
+
+  .app { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+  /* Header */
+  .header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .header-left h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .header-left h1 span { color: var(--accent); }
+  .header-left p { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 3px; }
+  .header-right { display: flex; gap: 8px; }
+  .tab { font-family: var(--font); font-size: 12px; font-weight: 600; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); cursor: pointer; transition: all 0.15s; }
+  .tab.active { background: var(--accent); color: #0d0f14; border-color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text); border-color: var(--border2); }
+
+  /* Stats bar */
+  .stats-bar { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .stat-card .s-label { font-size: 10px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-card .s-val { font-size: 20px; font-weight: 700; font-family: var(--mono); }
+  .stat-card .s-sub { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: var(--mono); }
+  .green { color: var(--accent); }
+  .red { color: var(--red); }
+
+  /* Pages */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Form */
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .form-title { font-size: 13px; font-weight: 700; color: var(--muted2); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 1rem; }
+  .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+  .form-grid.two { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .form-grid.full { grid-template-columns: 1fr; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.5px; text-transform: uppercase; }
+  .field input, .field select, .field textarea {
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: 7px;
+    color: var(--text); font-family: var(--mono); font-size: 13px; padding: 8px 11px;
+    outline: none; transition: border-color 0.15s; width: 100%;
+  }
+  .field textarea { resize: vertical; min-height: 72px; font-family: var(--font); font-size: 13px; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
+  .field select option { background: #1a1e28; }
+
+  .emotion-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .emo-btn { background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--muted2); cursor: pointer; transition: all 0.15s; font-family: var(--font); }
+  .emo-btn.selected { background: rgba(200,245,90,0.12); border-color: var(--accent); color: var(--accent); }
+
+  .submit-btn { margin-top: 1.25rem; background: var(--accent); color: #0d0f14; font-family: var(--font); font-size: 13px; font-weight: 700; padding: 10px 24px; border-radius: 8px; border: none; cursor: pointer; letter-spacing: 0.3px; transition: opacity 0.15s; }
+  .submit-btn:hover { opacity: 0.85; }
+
+  /* Trade list */
+  .trade-list { display: flex; flex-direction: column; gap: 8px; }
+  .trade-row { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; display: grid; grid-template-columns: 28px 90px 70px 70px 1fr 90px 80px; align-items: center; gap: 10px; }
+  .trade-row.header-row { background: transparent; border-color: transparent; padding-bottom: 4px; }
+  .trade-row.header-row span { font-size: 10px; font-weight: 700; color: var(--muted); letter-spacing: 0.7px; text-transform: uppercase; }
+  .side-badge { font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 4px; text-align: center; font-family: var(--mono); }
+  .side-long { background: rgba(90,245,200,0.12); color: var(--accent2); }
+  .side-short { background: rgba(245,90,90,0.12); color: var(--red); }
+  .t-symbol { font-size: 13px; font-weight: 700; font-family: var(--mono); }
+  .t-val { font-size: 12px; font-family: var(--mono); color: var(--muted2); }
+  .t-pnl { font-size: 13px; font-weight: 700; font-family: var(--mono); }
+  .t-emotion { font-size: 11px; color: var(--muted); }
+  .t-del { background: none; border: 1px solid transparent; border-radius: 5px; color: var(--muted); font-size: 14px; cursor: pointer; padding: 3px 7px; transition: all 0.15s; }
+  .t-del:hover { border-color: var(--red); color: var(--red); }
+  .t-notes { font-size: 11px; color: var(--muted); grid-column: 2 / -1; margin-top: -4px; line-height: 1.4; font-style: italic; }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 13px; }
+
+  /* Chart page */
+  .chart-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .chart-section h3 { font-size: 12px; font-weight: 700; color: var(--muted2); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 1rem; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Trading <span>Journal</span></h1>
+      <p id="today-date">—</p>
+    </div>
+    <div class="header-right">
+      <button class="tab active" onclick="showPage('input')">Input</button>
+      <button class="tab" onclick="showPage('history')">Histori</button>
+      <button class="tab" onclick="showPage('chart')">Grafik</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="s-label">Total Trade</div>
+      <div class="s-val" id="stat-total">0</div>
+      <div class="s-sub">semua waktu</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Winrate</div>
+      <div class="s-val green" id="stat-wr">0%</div>
+      <div class="s-sub" id="stat-wl">0W / 0L</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Total P&L</div>
+      <div class="s-val" id="stat-pnl">$0</div>
+      <div class="s-sub">akumulasi</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Terbaik / Terburuk</div>
+      <div class="s-val" id="stat-best" style="font-size:13px; margin-top:2px;">—</div>
+      <div class="s-sub" id="stat-worst">—</div>
+    </div>
+  </div>
+
+  <!-- PAGE: INPUT -->
+  <div class="page active" id="page-input">
+    <div class="form-card">
+      <div class="form-title">Detail Trade</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Tanggal</label>
+          <input type="date" id="f-date">
+        </div>
+        <div class="field">
+          <label>Instrumen</label>
+          <select id="f-instrument">
+            <option value="">Pilih...</option>
+            <optgroup label="Kripto">
+              <option>BTC/USDT</option><option>ETH/USDT</option><option>SOL/USDT</option><option>BNB/USDT</option><option>XRP/USDT</option><option>Lainnya (Kripto)</option>
+            </optgroup>
+            <optgroup label="Futures/Komoditas">
+              <option>Gold (XAU/USD)</option><option>Silver (XAG/USD)</option><option>Crude Oil (WTI)</option><option>Natural Gas</option><option>Copper</option><option>Lainnya (Komoditas)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="field">
+          <label>Instrumen custom</label>
+          <input type="text" id="f-custom" placeholder="misal: DOGE/USDT">
+        </div>
+      </div>
+      <div class="form-grid" style="margin-top:12px;">
+        <div class="field">
+          <label>Posisi</label>
+          <select id="f-side">
+            <option value="LONG">LONG</option>
+            <option value="SHORT">SHORT</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Entry Price ($)</label>
+          <input type="number" id="f-entry" placeholder="0.00" step="any">
+        </div>
+        <div class="field">
+          <label>Exit Price ($)</label>
+          <input type="number" id="f-exit" placeholder="0.00" step="any">
+        </div>
+        <div class="field">
+          <label>Lot / Qty</label>
+          <input type="number" id="f-qty" placeholder="0" step="any">
+        </div>
+        <div class="field">
+          <label>P&L ($)</label>
+          <input type="number" id="f-pnl" placeholder="auto / manual" step="any">
+        </div>
+        <div class="field">
+          <label>Leverage</label>
+          <input type="text" id="f-leverage" placeholder="misal: 10x">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-title">Psikologi & Catatan</div>
+      <div style="margin-bottom:12px;">
+        <div class="field">
+          <label>Emosi saat entry</label>
+          <div class="emotion-row" id="emotion-row">
+            <button class="emo-btn" onclick="selectEmo(this)">😌 Tenang</button>
+            <button class="emo-btn" onclick="selectEmo(this)">😤 FOMO</button>
+            <button class="emo-btn" onclick="selectEmo(this)">😰 Takut</button>
+            <button class="emo-btn" onclick="selectEmo(this)">🤑 Greedy</button>
+            <button class="emo-btn" onclick="selectEmo(this)">😤 Revenge</button>
+            <button class="emo-btn" onclick="selectEmo(this)">🧠 Disiplin</button>
+            <button class="emo-btn" onclick="selectEmo(this)">😵 Overconfident</button>
+          </div>
+        </div>
+      </div>
+      <div class="form-grid two" style="margin-bottom:12px;">
+        <div class="field">
+          <label>Setup / Strategi</label>
+          <input type="text" id="f-setup" placeholder="misal: Breakout support, RSI divergence">
+        </div>
+        <div class="field">
+          <label>Kesalahan (jika ada)</label>
+          <input type="text" id="f-mistake" placeholder="misal: Keluar terlalu cepat">
+        </div>
+      </div>
+      <div class="form-grid full">
+        <div class="field">
+          <label>Catatan & Pelajaran</label>
+          <textarea id="f-notes" placeholder="Tulis catatan, pelajaran, atau evaluasi trade ini..."></textarea>
+        </div>
+      </div>
+      <button class="submit-btn" onclick="addTrade()">+ Simpan Trade</button>
+    </div>
+  </div>
+
+  <!-- PAGE: HISTORY -->
+  <div class="page" id="page-history">
+    <div class="form-card" style="padding: 1rem 1.25rem;">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div class="field" style="flex:1; min-width:120px;">
+          <label>Filter instrumen</label>
+          <select id="filter-inst" onchange="renderHistory()">
+            <option value="">Semua</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1; min-width:100px;">
+          <label>Filter posisi</label>
+          <select id="filter-side" onchange="renderHistory()">
+            <option value="">Semua</option>
+            <option>LONG</option>
+            <option>SHORT</option>
+          </select>
+        </div>
+        <div class="field" style="flex:1; min-width:100px;">
+          <label>Filter hasil</label>
+          <select id="filter-result" onchange="renderHistory()">
+            <option value="">Semua</option>
+            <option value="win">Profit</option>
+            <option value="loss">Loss</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="trade-list" id="trade-list"></div>
+  </div>
+
+  <!-- PAGE: CHART -->
+  <div class="page" id="page-chart">
+    <div class="chart-section">
+      <h3>Kurva Ekuitas (Kumulatif P&L)</h3>
+      <div style="position:relative; height:220px;"><canvas id="equity-chart"></canvas></div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+      <div class="chart-section">
+        <h3>Distribusi Hasil</h3>
+        <div style="position:relative; height:180px;"><canvas id="dist-chart"></canvas></div>
+      </div>
+      <div class="chart-section">
+        <h3>Trade per Instrumen</h3>
+        <div style="position:relative; height:180px;"><canvas id="inst-chart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-section" style="margin-top:1.25rem;">
+      <h3>P&L per Emosi Entry</h3>
+      <div style="position:relative; height:180px;"><canvas id="emo-chart"></canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+  let trades = [];
+  let selectedEmo = '';
+  let charts = {};
+
+  // Init date
+  const today = new Date();
+  document.getElementById('today-date').textContent = today.toLocaleDateString('id-ID', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  document.getElementById('f-date').value = today.toISOString().split('T')[0];
+
+  // Load from storage
+  async function loadTrades() {
+    try {
+      const r = await window.storage.get('trading_journal_trades');
+      if (r) trades = JSON.parse(r.value);
+    } catch(e) { trades = []; }
+    renderStats();
+    renderHistory();
+  }
+
+  async function saveTrades() {
+    try { await window.storage.set('trading_journal_trades', JSON.stringify(trades)); } catch(e) {}
+  }
+
+  function selectEmo(btn) {
+    document.querySelectorAll('.emo-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedEmo = btn.textContent.trim();
+  }
+
+  function addTrade() {
+    const inst = document.getElementById('f-custom').value.trim() || document.getElementById('f-instrument').value;
+    if (!inst) { alert('Pilih atau isi instrumen terlebih dahulu.'); return; }
+
+    const entry = parseFloat(document.getElementById('f-entry').value) || 0;
+    const exit = parseFloat(document.getElementById('f-exit').value) || 0;
+    const qty = parseFloat(document.getElementById('f-qty').value) || 1;
+    const side = document.getElementById('f-side').value;
+
+    let pnl = parseFloat(document.getElementById('f-pnl').value);
+    if (isNaN(pnl) && entry && exit) {
+      pnl = side === 'LONG' ? (exit - entry) * qty : (entry - exit) * qty;
+    }
+    if (isNaN(pnl)) { alert('Masukkan P&L atau harga entry & exit.'); return; }
+
+    const trade = {
+      id: Date.now(),
+      date: document.getElementById('f-date').value,
+      instrument: inst,
+      side,
+      entry, exit, qty,
+      pnl: parseFloat(pnl.toFixed(2)),
+      leverage: document.getElementById('f-leverage').value,
+      emotion: selectedEmo,
+      setup: document.getElementById('f-setup').value,
+      mistake: document.getElementById('f-mistake').value,
+      notes: document.getElementById('f-notes').value
+    };
+    trades.unshift(trade);
+    saveTrades();
+    renderStats();
+    renderHistory();
+    resetForm();
+    showPage('history');
+  }
+
+  function resetForm() {
+    ['f-entry','f-exit','f-qty','f-pnl','f-leverage','f-setup','f-mistake','f-notes','f-custom'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('f-instrument').value = '';
+    document.getElementById('f-side').value = 'LONG';
+    document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+    document.querySelectorAll('.emo-btn').forEach(b => b.classList.remove('selected'));
+    selectedEmo = '';
+  }
+
+  function deleteTrade(id) {
+    trades = trades.filter(t => t.id !== id);
+    saveTrades();
+    renderStats();
+    renderHistory();
+  }
+
+  function renderStats() {
+    const total = trades.length;
+    const wins = trades.filter(t => t.pnl > 0).length;
+    const losses = trades.filter(t => t.pnl < 0).length;
+    const wr = total ? Math.round(wins / total * 100) : 0;
+    const totalPnl = trades.reduce((s, t) => s + t.pnl, 0);
+    const best = trades.length ? Math.max(...trades.map(t => t.pnl)) : 0;
+    const worst = trades.length ? Math.min(...trades.map(t => t.pnl)) : 0;
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-wr').textContent = wr + '%';
+    document.getElementById('stat-wr').className = 's-val ' + (wr >= 50 ? 'green' : 'red');
+    document.getElementById('stat-wl').textContent = wins + 'W / ' + losses + 'L';
+    const pnlEl = document.getElementById('stat-pnl');
+    pnlEl.textContent = (totalPnl >= 0 ? '+' : '') + '$' + totalPnl.toFixed(2);
+    pnlEl.className = 's-val ' + (totalPnl >= 0 ? 'green' : 'red');
+    document.getElementById('stat-best').textContent = best > 0 ? '+$' + best.toFixed(2) : '—';
+    document.getElementById('stat-best').className = 's-val green';
+    document.getElementById('stat-worst').textContent = worst < 0 ? '$' + worst.toFixed(2) : '—';
+  }
+
+  function renderHistory() {
+    const fi = document.getElementById('filter-inst').value;
+    const fs = document.getElementById('filter-side').value;
+    const fr = document.getElementById('filter-result').value;
+
+    // Update filter options
+    const insts = [...new Set(trades.map(t => t.instrument))];
+    const sel = document.getElementById('filter-inst');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Semua</option>' + insts.map(i => `<option ${i===cur?'selected':''}>${i}</option>`).join('');
+
+    let filtered = trades.filter(t => {
+      if (fi && t.instrument !== fi) return false;
+      if (fs && t.side !== fs) return false;
+      if (fr === 'win' && t.pnl <= 0) return false;
+      if (fr === 'loss' && t.pnl >= 0) return false;
+      return true;
+    });
+
+    const list = document.getElementById('trade-list');
+    if (!filtered.length) {
+      list.innerHTML = '<div class="empty-state">Belum ada trade yang dicatat.<br>Tambahkan trade pertamamu!</div>';
+      return;
+    }
+
+    list.innerHTML = `
+      <div class="trade-row header-row">
+        <span></span><span>Instrumen</span><span>Entry</span><span>Exit</span><span>Setup</span><span>P&L</span><span></span>
+      </div>` +
+    filtered.map(t => {
+      const pnlColor = t.pnl >= 0 ? 'green' : 'red';
+      const pnlStr = (t.pnl >= 0 ? '+' : '') + '$' + t.pnl.toFixed(2);
+      return `
+      <div class="trade-row" style="${t.notes || t.emotion || t.mistake ? 'grid-template-rows: auto auto;' : ''}">
+        <span><span class="side-badge ${t.side === 'LONG' ? 'side-long' : 'side-short'}">${t.side === 'LONG' ? 'L' : 'S'}</span></span>
+        <span>
+          <div class="t-symbol">${t.instrument}</div>
+          <div class="t-val">${t.date}</div>
+        </span>
+        <span class="t-val">${t.entry ? '$'+t.entry : '—'}</span>
+        <span class="t-val">${t.exit ? '$'+t.exit : '—'}</span>
+        <span>
+          <div style="font-size:11px; color:var(--muted2);">${t.setup || '—'}</div>
+          ${t.emotion ? `<div class="t-emotion">${t.emotion}</div>` : ''}
+        </span>
+        <span class="t-pnl ${pnlColor}">${pnlStr}</span>
+        <span><button class="t-del" onclick="deleteTrade(${t.id})">✕</button></span>
+        ${t.notes ? `<div class="t-notes">"${t.notes}"</div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  // CHARTS
+  function buildCharts() {
+    Object.values(charts).forEach(c => c.destroy());
+    charts = {};
+
+    const sorted = [...trades].sort((a,b) => new Date(a.date) - new Date(b.date));
+
+    // Equity curve
+    let cum = 0;
+    const eqLabels = sorted.map(t => t.date.slice(5));
+    const eqData = sorted.map(t => { cum += t.pnl; return parseFloat(cum.toFixed(2)); });
+    if (!eqData.length) { eqLabels.push('—'); eqData.push(0); }
+
+    const eqGrad = document.getElementById('equity-chart').getContext('2d');
+    const grad = eqGrad.createLinearGradient(0,0,0,200);
+    grad.addColorStop(0, 'rgba(200,245,90,0.25)');
+    grad.addColorStop(1, 'rgba(200,245,90,0)');
+
+    charts.equity = new Chart(document.getElementById('equity-chart'), {
+      type: 'line',
+      data: { labels: eqLabels, datasets: [{ data: eqData, borderColor: '#c8f55a', backgroundColor: grad, fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: '#c8f55a', borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#6b7080', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+          y: { ticks: { color: '#6b7080', font: { size: 10 }, callback: v => '$'+v }, grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
+    });
+
+    // Distribution
+    const wins = trades.filter(t => t.pnl > 0).length;
+    const losses = trades.filter(t => t.pnl < 0).length;
+    const be = trades.filter(t => t.pnl === 0).length;
+    charts.dist = new Chart(document.getElementById('dist-chart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Profit', 'Loss', 'BE'],
+        datasets: [{ data: [wins, losses, be], backgroundColor: ['#c8f55a', '#f55a5a', '#6b7080'], borderWidth: 0, hoverOffset: 4 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#9aa0b0', font: { size: 11 }, padding: 12, boxWidth: 12 } } } }
+    });
+
+    // Per instrument
+    const instMap = {};
+    trades.forEach(t => { instMap[t.instrument] = (instMap[t.instrument] || 0) + 1; });
+    const instKeys = Object.keys(instMap).slice(0, 8);
+    charts.inst = new Chart(document.getElementById('inst-chart'), {
+      type: 'bar',
+      data: {
+        labels: instKeys,
+        datasets: [{ data: instKeys.map(k => instMap[k]), backgroundColor: '#5af5c8', borderRadius: 5, borderSkipped: false }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#6b7080', font: { size: 10 } }, grid: { display: false } },
+          y: { ticks: { color: '#6b7080', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
+    });
+
+    // P&L per emotion
+    const emoMap = {};
+    trades.forEach(t => {
+      if (!t.emotion) return;
+      if (!emoMap[t.emotion]) emoMap[t.emotion] = 0;
+      emoMap[t.emotion] += t.pnl;
+    });
+    const emoKeys = Object.keys(emoMap);
+    const emoPnl = emoKeys.map(k => parseFloat(emoMap[k].toFixed(2)));
+    charts.emo = new Chart(document.getElementById('emo-chart'), {
+      type: 'bar',
+      data: {
+        labels: emoKeys.length ? emoKeys : ['Belum ada data'],
+        datasets: [{ data: emoKeys.length ? emoPnl : [0], backgroundColor: emoPnl.map(v => v >= 0 ? 'rgba(200,245,90,0.7)' : 'rgba(245,90,90,0.7)'), borderRadius: 5, borderSkipped: false }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#6b7080', font: { size: 10 } }, grid: { display: false } },
+          y: { ticks: { color: '#6b7080', font: { size: 10 }, callback: v => '$'+v }, grid: { color: 'rgba(255,255,255,0.04)' } }
+        }
+      }
+    });
+  }
+
+  function showPage(p) {
+    document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    document.getElementById('page-' + p).classList.add('active');
+    document.querySelectorAll('.tab')[['input','history','chart'].indexOf(p)].classList.add('active');
+    if (p === 'chart') setTimeout(buildCharts, 50);
+  }
+
+  loadTrades();
+</script>
+</body>
+</html>
